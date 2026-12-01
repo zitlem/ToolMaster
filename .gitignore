@@ -1,0 +1,12 @@
+data/
+node_modules/
+.DS_Store
+*.tmp
+
+# shop files never belong in the repository
+*.db
+*.db-*
+*.pbd
+*.pbm
+*.PBD
+*.PBM

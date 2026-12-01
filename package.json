@@ -1,0 +1,12 @@
+{
+  "name": "toolmaster",
+  "version": "1.0.0",
+  "description": "Shop tool and job registry for a machine shop",
+  "private": true,
+  "license": "GPL-3.0-only",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "start": "node toolmaster.js",
+    "test": "node --test test/*.test.js"
+  }
+}

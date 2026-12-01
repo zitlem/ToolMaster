@@ -1,0 +1,35 @@
+name: test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-save --no-package-lock playwright-core
+      - run: npm test
+
+  linux-service:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: install as a service
+        run: sudo env "PATH=$PATH" ./scripts/install-linux.sh
+      - name: it answers
+        run: curl --fail --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:8420/api/health
+      - name: update script runs against the service
+        run: ./update.sh
+      - name: log
+        if: always()
+        run: journalctl -u toolmaster --no-pager
