@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const { Store } = require('../server/db');
 const { importFolder } = require('../server/transfer');
-const { PHOTO, tmp, oldFolder, startServer, sleep } = require('./_helpers');
+const { PHOTO, defer, tmp, oldFolder, startServer, sleep } = require('./_helpers');
 
 let chromium = null;
 try { ({ chromium } = require('playwright-core')); } catch (e) { /* skipped below */ }
@@ -20,7 +20,7 @@ test('the app in a browser', { skip: !chromium && 'playwright-core is not instal
   store.close();
   const { url } = await startServer(t, data);
   const browser = await chromium.launch({ channel: process.env.TOOLMASTER_BROWSER || 'chrome' });
-  t.after(() => browser.close());
+  defer(t, () => browser.close());
 
   const errors = [];
   const open = async () => {

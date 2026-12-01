@@ -6,11 +6,11 @@ const fs = require('fs');
 const path = require('path');
 const { Store } = require('../server/db');
 const { importFolder, exportFolder } = require('../server/transfer');
-const { PHOTO, tmp, oldFolder, startServer } = require('./_helpers');
+const { PHOTO, defer, tmp, oldFolder, startServer } = require('./_helpers');
 
 function store(t) {
   const s = new Store(tmp(t));
-  t.after(() => { try { s.close(); } catch (e) { /* closed */ } });
+  defer(t, () => s.close());
   return s;
 }
 const tool = (id, tnum, base = 0) => ({ kind: 'tool', id, base, data: { id, machine: 'mill', tnum } });

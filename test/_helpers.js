@@ -8,9 +8,25 @@ const { spawn } = require('child_process');
 
 const ROOT = path.dirname(__dirname);
 
+/* Clean up newest first, so servers and databases are closed before the folders
+   they use are removed (Windows insists). One failure does not skip the rest. */
+const cleanups = new WeakMap();
+function defer(t, fn) {
+  let stack = cleanups.get(t);
+  if (!stack) {
+    cleanups.set(t, stack = []);
+    t.after(async () => {
+      const failed = [];
+      while (stack.length) try { await stack.pop()(); } catch (e) { failed.push(e); }
+      if (failed.length) throw failed[0];
+    });
+  }
+  stack.push(fn);
+}
+
 function tmp(t, name = 'tm') {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), name + '-'));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10 }));
+  defer(t, () => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 }));
   return dir;
 }
 
@@ -61,10 +77,12 @@ async function startServer(t, data, { root = ROOT, command = 'serve' } = {}) {
   child.stdout.on('data', d => { log += d; });
   child.stderr.on('data', d => { log += d; });
   const running = () => JSON.parse(fs.readFileSync(path.join(data, 'server.json'), 'utf8'));
-  t.after(async () => {
+  const exited = new Promise(r => child.once('exit', r));
+  defer(t, async () => {
     let pid = null;
     try { pid = running().pid; } catch (e) { /* stopped */ }
     child.kill();
+    await exited;
     // Windows does not pass the signal on to the supervised server
     if (pid) try { process.kill(pid); } catch (e) { /* gone */ }
     await sleep(500);
@@ -73,4 +91,4 @@ async function startServer(t, data, { root = ROOT, command = 'serve' } = {}) {
   return { url: `http://127.0.0.1:${info.port}`, running, log: () => log };
 }
 
-module.exports = { ROOT, PHOTO, tmp, oldFolder, startServer, until, sleep };
+module.exports = { ROOT, PHOTO, defer, tmp, oldFolder, startServer, until, sleep };
