@@ -42,9 +42,14 @@ class Store {
     this.path = path.join(this.dir, 'toolmaster.db');
     fs.mkdirSync(this.files, { recursive: true });
     this.db = new DatabaseSync(this.path);
-    this.db.exec('PRAGMA busy_timeout = 30000');
-    this.db.exec('PRAGMA journal_mode = WAL');
-    this.migrate();
+    try {
+      this.db.exec('PRAGMA busy_timeout = 30000');
+      this.db.exec('PRAGMA journal_mode = WAL');
+      this.migrate();
+    } catch (e) {
+      this.db.close();     // do not hold a database we are not going to use
+      throw e;
+    }
   }
 
   close() { this.db.close(); }
